@@ -1,0 +1,13 @@
+{
+  "name": "bill-preview",
+  "version": "1.0.0",
+  "description": "หน้าดูตัวอย่างบิลตามเลขโต๊ะ",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
