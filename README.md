@@ -6,7 +6,9 @@
 
 ## วิธีใช้แบบง่าย (Windows ไม่ต้องติดตั้งอะไร)
 
-ดับเบิลคลิก `BillPreview.exe` เบราว์เซอร์จะเปิดหน้าบิลให้เอง ปิดหน้าต่างสีดำเมื่อเลิกใช้
+ดับเบิลคลิก `BillPreview.exe` เบราว์เซอร์จะเปิดหน้าบิลให้เอง ใส่ URL ของ API get_billSummary แล้วกด “เรียก API”
+(หรือกด “วาง JSON” เพื่อวางผลลัพธ์เอง) บิลแสดงได้ 2 แบบ: แบบบิล (`orderAsBillDetail`) และแบบรายการเมนู (`orderMenu` + `orderPriceSummary`)
+ปิดหน้าต่างสีดำเมื่อเลิกใช้
 (ถ้า Windows ขึ้นเตือน SmartScreen ให้กด More info → Run anyway)
 
 สร้างไฟล์ exe ใหม่จากโค้ด: `GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o BillPreview.exe .`

@@ -58,6 +58,29 @@ func billHandler(client *http.Client) http.HandlerFunc {
 	}
 }
 
+// เรียก URL ใดก็ได้ที่ผู้ใช้ใส่ (http/https) แล้วส่งผลลัพธ์กลับ ใช้แทน CORS
+func fetchHandler(client *http.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		target, err := url.Parse(r.URL.Query().Get("url"))
+		if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" {
+			writeJSON(w, 400, `{"code":"-1","message":"URL ต้องขึ้นต้นด้วย http:// หรือ https://"}`)
+			return
+		}
+		resp, err := client.Get(target.String())
+		if err != nil {
+			writeJSON(w, 502, fmt.Sprintf(`{"code":"-1","message":%q}`, "เรียก API ไม่สำเร็จ: "+err.Error()))
+			return
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 5<<20))
+		status := 200
+		if resp.StatusCode >= 400 {
+			status = 502
+		}
+		writeJSON(w, status, string(body))
+	}
+}
+
 func openBrowser(u string) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
@@ -74,7 +97,9 @@ func openBrowser(u string) {
 func main() {
 	sub, _ := fs.Sub(publicFiles, "public")
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/bill", billHandler(&http.Client{Timeout: 15 * time.Second}))
+	client := &http.Client{Timeout: 15 * time.Second}
+	mux.HandleFunc("/api/bill", billHandler(client))
+	mux.HandleFunc("/api/fetch", fetchHandler(client))
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 
 	port := os.Getenv("PORT")

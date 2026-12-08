@@ -39,6 +39,21 @@ async function proxyBill(url, res) {
   }
 }
 
+// เรียก URL ใดก็ได้ที่ผู้ใช้ใส่ (http/https) แล้วส่งผลลัพธ์กลับ ใช้แทน CORS
+async function proxyUrl(url, res) {
+  let target;
+  try { target = new URL(url.searchParams.get('url') || ''); } catch { target = null; }
+  if (!target || !/^https?:$/.test(target.protocol)) {
+    return send(res, 400, JSON.stringify({ code: '-1', message: 'URL ต้องขึ้นต้นด้วย http:// หรือ https://' }));
+  }
+  try {
+    const upstream = await fetch(target, { signal: AbortSignal.timeout(15000) });
+    send(res, upstream.ok ? 200 : 502, await upstream.text());
+  } catch (err) {
+    send(res, 502, JSON.stringify({ code: '-1', message: `เรียก API ไม่สำเร็จ: ${err.message}` }));
+  }
+}
+
 function serveStatic(url, res) {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/') rel = '/index.html';
@@ -53,7 +68,8 @@ function serveStatic(url, res) {
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/bill') return proxyBill(url, res);
+  if (url.pathname === '/api/fetch') return proxyUrl(url, res);
   serveStatic(url, res);
-}).listen(PORT, () => {
+}).listen(PORT, '127.0.0.1', () => {
   console.log(`Bill preview: http://localhost:${PORT}  (API: ${API_BASE})`);
 });

@@ -3,190 +3,339 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ดูตัวอย่างบิล</title>
+<title>Bill Preview</title>
 <style>
-  :root { --ink:#1f2328; --muted:#6b7280; --line:#d0d4da; --bg:#eef0f3; --accent:#0f766e; }
+  :root { --ink:#1f2328; --muted:#6b7280; --line:#d0d4da; --bg:#e9ecef; --accent:#0f766e; --paper:80mm; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: "Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 16px; position:sticky; top:0; z-index:1; }
-  .bar { max-width:520px; margin:0 auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .bar h1 { font-size:18px; margin:0 auto 0 0; }
-  .bar input { width:110px; font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
-  button { font:inherit; font-size:15px; padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  body { margin:0; font-family:"Sarabun","Noto Sans Thai","Leelawadee UI",Tahoma,system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 16px; position:sticky; top:0; z-index:2; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0 12px 0 0; white-space:nowrap; }
+  input[type=text], select, textarea { font:inherit; font-size:15px; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  #url { flex:1; min-width:260px; font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  button { font:inherit; font-size:15px; padding:7px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
   button.ghost { background:#fff; color:var(--accent); }
   button:disabled { opacity:.5; cursor:default; }
-  .opts { max-width:520px; margin:8px auto 0; display:flex; gap:14px; font-size:14px; color:var(--muted); flex-wrap:wrap; }
+  .opts { margin-top:8px; font-size:14px; color:var(--muted); gap:14px; }
+  .opts label { display:inline-flex; align-items:center; gap:4px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; background:#fff; color:var(--ink); font-size:14px; padding:6px 10px; }
+  .seg button.on { background:var(--accent); color:#fff; }
+  #pasteBox { margin-top:8px; }
+  #pasteBox textarea { width:100%; height:120px; font-family:ui-monospace,Consolas,monospace; font-size:12px; }
   main { padding:20px 12px 40px; }
-  .status { max-width:380px; margin:0 auto 12px; text-align:center; color:var(--muted); font-size:14px; min-height:20px; }
+  .status { text-align:center; color:var(--muted); font-size:14px; min-height:20px; margin-bottom:12px; }
   .status.error { color:#b91c1c; }
-  .receipt { max-width:380px; margin:0 auto; background:#fff; padding:22px 20px 26px; box-shadow:0 2px 10px rgba(0,0,0,.08);
-             font-size:15px; line-height:1.5; position:relative; }
-  .receipt::after { content:""; position:absolute; left:0; right:0; bottom:-10px; height:10px;
-             background:linear-gradient(-45deg,transparent 7px,#fff 0) 0 0/14px 10px repeat-x,
-                        linear-gradient(45deg,transparent 7px,#fff 0) 0 0/14px 10px repeat-x; }
+  .papers { display:flex; gap:28px; justify-content:center; align-items:flex-start; flex-wrap:wrap; }
+  .col { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .col .cap { font-size:13px; color:var(--muted); }
+  .receipt { width:var(--paper); background:#fff; padding:5mm 4mm 7mm; box-shadow:0 2px 10px rgba(0,0,0,.1);
+             font-family:"Leelawadee UI","Sarabun",Tahoma,monospace; font-size:13px; line-height:1.45; position:relative; }
+  .receipt.mono { font-family:"Courier New",ui-monospace,Consolas,monospace; }
+  .receipt::after { content:""; position:absolute; left:0; right:0; bottom:-8px; height:8px;
+             background:linear-gradient(-45deg,transparent 6px,#fff 0) 0 0/12px 8px repeat-x,
+                        linear-gradient(45deg,transparent 6px,#fff 0) 0 0/12px 8px repeat-x; }
   .center { text-align:center; }
-  .title { font-size:20px; font-weight:700; }
-  .sub { color:var(--muted); font-size:13px; }
-  hr { border:0; border-top:1px dashed #9aa0a6; margin:12px 0; }
-  .kv { display:flex; justify-content:space-between; gap:12px; font-size:14px; }
-  .kv span:first-child { color:var(--muted); }
+  .title { font-size:16px; font-weight:700; }
+  .sub { color:#555; font-size:11px; }
+  hr { border:0; border-top:1px dashed #555; margin:6px 0; }
+  .kv { display:flex; justify-content:space-between; gap:8px; }
   table { width:100%; border-collapse:collapse; }
-  td { padding:2px 0; vertical-align:top; }
-  td.c { text-align:center; width:40px; }
-  td.r { text-align:right; white-space:nowrap; width:96px; }
-  tr.blank td { height:10px; }
-  tr.total td { font-weight:700; font-size:17px; border-top:1px dashed #9aa0a6; padding-top:6px; }
-  .grand { display:flex; justify-content:space-between; font-size:22px; font-weight:700; }
-  .buffet { background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; padding:8px 10px; font-size:14px; }
-  .buffet b { color:var(--accent); }
-  .note { font-size:14px; white-space:pre-wrap; }
-  .qr { font-family: ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:var(--muted); word-break:break-all; }
-  .empty { text-align:center; color:var(--muted); padding:30px 0; }
-  details { max-width:380px; margin:24px auto 0; font-size:13px; }
-  details pre { background:#fff; border:1px solid var(--line); padding:10px; overflow:auto; max-height:300px; }
+  td { padding:1px 0; vertical-align:top; }
+  td.c { text-align:center; width:12%; }
+  td.r { text-align:right; white-space:nowrap; width:28%; }
+  tr.blank td { height:8px; }
+  tr.bold td { font-weight:700; }
+  .item-sub { font-size:11px; color:#444; padding-left:10px; }
+  .cancel td { text-decoration:line-through; color:#999; }
+  .tag { font-size:10px; border:1px solid #555; border-radius:3px; padding:0 3px; margin-left:3px; }
+  .grand { display:flex; justify-content:space-between; font-size:17px; font-weight:700; }
+  .qr { font-size:10px; word-break:break-all; }
+  .msgbox { width:var(--paper); background:#fff; padding:16px; text-align:center; color:var(--muted); box-shadow:0 2px 10px rgba(0,0,0,.1); }
+  .msgbox b { display:block; color:var(--ink); font-size:16px; margin-bottom:4px; }
+  details { max-width:820px; margin:28px auto 0; font-size:13px; }
+  details pre { background:#fff; border:1px solid var(--line); padding:10px; overflow:auto; max-height:360px; white-space:pre-wrap; word-break:break-all; }
   @media print {
-    header, .status, details { display:none !important; }
+    header, .status, details, .col .cap { display:none !important; }
     body { background:#fff; }
     main { padding:0; }
-    .receipt { box-shadow:none; max-width:80mm; padding:0; }
+    .papers { display:block; }
+    .col + .col { page-break-before:always; }
+    .receipt { box-shadow:none; padding:0; }
     .receipt::after { display:none; }
   }
 </style>
 </head>
 <body>
 <header>
-  <form class="bar" id="form">
-    <h1>ดูตัวอย่างบิล</h1>
-    <input id="table" inputmode="numeric" placeholder="เลขโต๊ะ" autocomplete="off" required>
-    <button type="submit" id="go">ดูบิล</button>
-    <button type="button" class="ghost" id="print">พิมพ์</button>
-  </form>
-  <div class="opts">
-    <label><input type="checkbox" id="auto"> รีเฟรชอัตโนมัติทุก 15 วินาที</label>
-    <label><input type="checkbox" id="demo"> โหมดตัวอย่าง (ไม่เรียก API)</label>
+  <div class="wrap">
+    <form class="row" id="form">
+      <h1>🧾 Bill Preview</h1>
+      <input type="text" id="url" list="history" placeholder="วาง URL ของ API get_billSummary" autocomplete="off" required>
+      <datalist id="history"></datalist>
+      <button type="submit" id="go">เรียก API</button>
+      <button type="button" class="ghost" id="pasteBtn">วาง JSON</button>
+      <button type="button" class="ghost" id="print">พิมพ์</button>
+    </form>
+    <div class="row opts">
+      <span>เลขโต๊ะ</span>
+      <input type="text" id="table" style="width:80px" inputmode="numeric" title="เปลี่ยน table_no ใน URL ให้">
+      <span>รูปแบบ</span>
+      <div class="seg" id="view">
+        <button type="button" data-v="both" class="on">ทั้ง 2 แบบ</button>
+        <button type="button" data-v="detail">แบบบิล</button>
+        <button type="button" data-v="menu">แบบรายการเมนู</button>
+      </div>
+      <span>กระดาษ</span>
+      <select id="paper"><option value="80mm">80 มม.</option><option value="58mm">58 มม.</option></select>
+      <label><input type="checkbox" id="mono"> ฟอนต์เครื่องพิมพ์</label>
+      <label><input type="checkbox" id="auto"> รีเฟรชทุก 15 วิ</label>
+      <a href="#" id="demo" style="color:var(--accent)">ข้อมูลตัวอย่าง</a>
+    </div>
+    <div id="pasteBox" hidden>
+      <textarea id="pasteText" placeholder='วางผลลัพธ์จาก API เช่น {"code":"0","data":"{...}","message":"OK"}'></textarea>
+      <div class="row" style="margin-top:6px"><button type="button" id="pasteGo">แสดงบิลจาก JSON นี้</button></div>
+    </div>
   </div>
 </header>
 <main>
   <div class="status" id="status"></div>
-  <div class="receipt" id="receipt"><div class="empty">กรอกเลขโต๊ะแล้วกด “ดูบิล”</div></div>
-  <details id="rawBox" hidden><summary>ข้อมูลดิบจาก API</summary><pre id="raw"></pre></details>
+  <div class="papers" id="papers">
+    <div class="msgbox"><b>ยังไม่มีบิล</b>ใส่ URL ของ API แล้วกด “เรียก API” หรือกด “วาง JSON”</div>
+  </div>
+  <details id="rawBox" hidden><summary>ข้อมูลดิบ (แปลง data เป็น JSON แล้ว)</summary><pre id="raw"></pre></details>
 </main>
 
 <script>
 (function () {
-  // ตั้งค่า: ถ้าเปิดผ่าน server.js จะเรียก /api/bill (proxy)
-  // ใส่ ?api=direct ใน URL เพื่อเรียก API ร้านตรง ๆ (ใช้ได้เฉพาะเมื่อ API อนุญาต CORS และหน้าเว็บไม่ได้เป็น https)
-  const DIRECT_API = 'http://203.154.63.211/webapi76/pRoMiSeWebOrderingAPI.svc/get_billSummary';
-  const params = new URLSearchParams(location.search);
-  const useDirect = params.get('api') === 'direct' || location.protocol === 'file:';
-
+  const DEFAULT_URL = 'http://203.154.63.211/webapi76/pRoMiSeWebOrderingAPI.svc/get_billSummary?table_no=103';
+  const LS = { url: 'bp.url', hist: 'bp.history', view: 'bp.view', paper: 'bp.paper', mono: 'bp.mono' };
   const $ = (id) => document.getElementById(id);
-  const form = $('form'), tableInput = $('table'), statusEl = $('status'), receipt = $('receipt');
-  let timer = null, loading = false;
+  const urlIn = $('url'), tableIn = $('table'), statusEl = $('status'), papers = $('papers');
+  let timer = null, loading = false, lastBill = null, lastOuter = null;
+  let view = localStorage.getItem(LS.view) || 'both';
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  const money = (n) => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = (n, d = 2) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const qty = (n) => { const v = Number(n || 0); return Number.isInteger(v) ? String(v) : num(v, 2); };
   const pad = (n) => String(n).padStart(2, '0');
 
-  function setStatus(msg, isError) {
-    statusEl.textContent = msg || '';
-    statusEl.className = 'status' + (isError ? ' error' : '');
+  function setStatus(msg, isError) { statusEl.textContent = msg || ''; statusEl.className = 'status' + (isError ? ' error' : ''); }
+
+  // ---------- URL / history ----------
+  function history() { try { return JSON.parse(localStorage.getItem(LS.hist)) || []; } catch { return []; } }
+  function remember(u) {
+    localStorage.setItem(LS.url, u);
+    const h = [u, ...history().filter((x) => x !== u)].slice(0, 10);
+    localStorage.setItem(LS.hist, JSON.stringify(h));
+    renderHistory();
+  }
+  function renderHistory() { $('history').innerHTML = history().map((u) => `<option value="${esc(u)}">`).join(''); }
+  function syncTableFromUrl() {
+    try { tableIn.value = new URL(urlIn.value.trim()).searchParams.get('table_no') || ''; } catch { tableIn.value = ''; }
+  }
+  tableIn.addEventListener('change', () => {
+    try {
+      const u = new URL(urlIn.value.trim() || DEFAULT_URL);
+      u.searchParams.set('table_no', tableIn.value.trim());
+      urlIn.value = u.toString(); load();
+    } catch { setStatus('URL ไม่ถูกต้อง', true); }
+  });
+  urlIn.addEventListener('input', syncTableFromUrl);
+
+  // ---------- parse ----------
+  function parseResponse(text) {
+    let outer;
+    try { outer = JSON.parse(text); } catch { throw new Error('ข้อมูลที่ได้ไม่ใช่ JSON'); }
+    // บางครั้ง API อาจส่งบิลมาตรง ๆ ไม่ได้ห่อด้วย code/data
+    if (outer && !('code' in outer) && (outer.orderAsBillDetail || outer.orderMenu)) return { outer, bill: outer };
+    let bill = outer.data;
+    if (typeof bill === 'string' && bill.trim()) {
+      try { bill = JSON.parse(bill); } catch { throw new Error('ฟิลด์ data แปลงเป็น JSON ไม่ได้'); }
+    }
+    if (!bill || typeof bill !== 'object') bill = null;
+    return { outer, bill };
   }
 
-  function buffetText(info) {
-    if (!info || !info.dateTimeStartBuffet) return '';
-    const start = new Date(info.dateTimeStartBuffet.replace(' ', 'T'));
+  // ---------- render ----------
+  function buffetLine(b) {
+    const info = b.buffetInfo;
+    if (!b.isBuffet || !info || !info.dateTimeStartBuffet) return '';
+    const start = new Date(String(info.dateTimeStartBuffet).replace(' ', 'T'));
     const mins = Number(info.timeOfBuffet) || 0;
-    if (isNaN(start)) return `เริ่ม ${esc(info.dateTimeStartBuffet)} · ${mins} นาที`;
+    if (isNaN(start)) return `<div class="kv"><span>บุฟเฟต์</span><span>${esc(info.dateTimeStartBuffet)} (${mins} นาที)</span></div>`;
     const end = new Date(start.getTime() + mins * 60000);
     const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    const left = Math.round((end - Date.now()) / 60000);
-    const remain = left > 0 ? `เหลือ <b>${left}</b> นาที` : '<b>หมดเวลาแล้ว</b>';
-    return `บุฟเฟต์ ${mins} นาที · เริ่ม <b>${hm(start)}</b> ถึง <b>${hm(end)}</b> · ${remain}`;
+    return `<div class="kv"><span>บุฟเฟต์ ${mins} นาที</span><span>${hm(start)} - ${hm(end)}</span></div>`;
   }
 
-  function render(bill) {
-    const rows = (bill.orderAsBillDetail || []).map((r) => {
+  function header(b) {
+    const cust = [b.customerName, b.customerTelephone, b.customerEMail].filter(Boolean).map(esc).join(' ');
+    return `
+      <div class="center"><div class="title">ใบแจ้งค่าอาหาร</div><div class="sub">*** ตัวอย่างบิล ***</div></div>
+      <hr>
+      <div class="kv"><span>โต๊ะ: <b>${esc(b.tableName)}</b></span><span>ลูกค้า ${esc(b.numberOfGuest)} ท่าน</span></div>
+      <div class="kv"><span>วันที่</span><span>${esc(b.saleDate)}</span></div>
+      ${b.memberCode ? `<div class="kv"><span>สมาชิก</span><span>${esc(b.memberCode)}</span></div>` : ''}
+      ${cust ? `<div>${cust}</div>` : ''}
+      ${buffetLine(b)}
+      <hr>`;
+  }
+
+  function footer(b) {
+    return `
+      ${b.note ? `<hr><div>หมายเหตุ: ${esc(b.note)}</div>` : ''}
+      <hr>
+      <div class="center qr">${esc(b.tableOrderingQRCode)}</div>
+      <div class="center sub">พิมพ์ตัวอย่าง ${new Date().toLocaleString('th-TH')}</div>`;
+  }
+
+  // แบบที่ 1: orderAsBillDetail (บรรทัด ซ้าย/กลาง/ขวา ที่ระบบจัดมาให้)
+  function renderDetail(b) {
+    const lines = b.orderAsBillDetail || [];
+    if (!lines.length) return null;
+    const rows = lines.map((r) => {
       const l = r.leftText || '', c = r.centerText || '', rt = r.rightText || '';
       if (!l && !c && !rt) return '<tr class="blank"><td colspan="3"></td></tr>';
-      const isTotal = /^total/i.test(l.trim());
-      return `<tr class="${isTotal ? 'total' : ''}"><td>${esc(l)}</td><td class="c">${esc(c)}</td><td class="r">${esc(rt)}</td></tr>`;
+      const bold = /^(total|grand)/i.test(l.trim());
+      return `<tr class="${bold ? 'bold' : ''}"><td>${esc(l)}</td><td class="c">${esc(c)}</td><td class="r">${esc(rt)}</td></tr>`;
     }).join('');
-
-    const customer = [bill.customerName, bill.customerTelephone, bill.memberCode].filter(Boolean).map(esc).join(' · ');
-    const buffet = bill.isBuffet ? buffetText(bill.buffetInfo) : '';
-
-    receipt.innerHTML = `
-      <div class="center">
-        <div class="title">ใบแจ้งค่าอาหาร</div>
-        <div class="sub">ตัวอย่างบิล (ยังไม่ใช่ใบเสร็จ)</div>
-      </div>
-      <hr>
-      <div class="kv"><span>โต๊ะ</span><b>${esc(bill.tableName)}</b></div>
-      <div class="kv"><span>จำนวนลูกค้า</span><span>${esc(bill.numberOfGuest)} ท่าน</span></div>
-      <div class="kv"><span>วันที่ขาย</span><span>${esc(bill.saleDate)}</span></div>
-      ${customer ? `<div class="kv"><span>ลูกค้า</span><span>${customer}</span></div>` : ''}
-      ${buffet ? `<div class="buffet" style="margin-top:8px">${buffet}</div>` : ''}
-      <hr>
-      ${rows ? `<table>${rows}</table>` : '<div class="empty">ยังไม่มีรายการอาหาร</div>'}
-      <hr>
-      <div class="grand"><span>ยอดสุทธิ</span><span>${money(bill.totalPrice)}</span></div>
-      ${bill.note ? `<hr><div class="note">หมายเหตุ: ${esc(bill.note)}</div>` : ''}
-      <hr>
-      <div class="center qr">QR: ${esc(bill.tableOrderingQRCode)}</div>
-      <div class="center sub">อัปเดต ${new Date().toLocaleTimeString('th-TH')}</div>`;
+    return header(b) + `<table>${rows}</table>` + footer(b);
   }
 
-  async function fetchBill(tableNo) {
-    if ($('demo').checked) {
-      const r = await fetch('sample-103.json', { cache: 'no-store' });
-      return r.text();
+  // แบบที่ 2: orderMenu + orderPriceSummary (ข้อมูลดิบแยกฟิลด์)
+  function childLines(item) {
+    const out = [];
+    (item.childMenu || []).forEach((ch) => {
+      if (ch && typeof ch === 'object') {
+        const name = ch.menuName || ch.name || ch.menuCode || JSON.stringify(ch);
+        const amt = ch.amount != null ? ` x${qty(ch.amount)}` : '';
+        const pr = Number(ch.price) ? ` ${num(ch.price)}` : '';
+        out.push(`+ ${esc(name)}${amt}${pr}`);
+      } else out.push(`+ ${esc(ch)}`);
+    });
+    (item.comment || []).forEach((cm) => out.push(`* ${esc(typeof cm === 'object' ? (cm.commentName || cm.name || JSON.stringify(cm)) : cm)}`));
+    if (item.orderNote) out.push(`โน้ต: ${esc(item.orderNote)}`);
+    if (Number(item.menuDiscount)) out.push(`ส่วนลด -${num(item.menuDiscount)}`);
+    if (item.orderByName) out.push(`สั่งโดย ${esc(item.orderByName)}`);
+    return out.map((t) => `<div class="item-sub">${t}</div>`).join('');
+  }
+
+  function renderMenu(b) {
+    const items = b.orderMenu || [];
+    const sums = b.orderPriceSummary || [];
+    if (!items.length && !sums.length) return null;
+    const rows = items.map((it) => {
+      const tags = (it.isForTakeAway ? '<span class="tag">กลับบ้าน</span>' : '') + (it.isCancelOrder ? '<span class="tag">ยกเลิก</span>' : '');
+      const total = Number(it.amount || 0) * Number(it.price || 0);
+      return `<tr class="${it.isCancelOrder ? 'cancel' : ''}">
+        <td>${esc(it.menuName)}${tags}${childLines(it)}</td>
+        <td class="c">${qty(it.amount)}</td>
+        <td class="r">${num(total)}</td></tr>`;
+    }).join('');
+    const sumRows = sums.map((s) => {
+      const name = String(s.displayName || '');
+      const isQty = /qty/i.test(name);
+      const bold = /grand/i.test(name);
+      return `<tr class="${bold ? 'bold' : ''}"><td colspan="2">${esc(name)}</td><td class="r">${isQty ? qty(s.priceValue) : num(s.priceValue)}</td></tr>`;
+    }).join('');
+    return header(b) +
+      `<table><tr class="bold"><td>รายการ</td><td class="c">จำนวน</td><td class="r">รวม</td></tr>${rows}</table><hr>` +
+      `<table>${sumRows}</table>` +
+      (b.totalPrice != null ? `<hr><div class="grand"><span>ยอดสุทธิ</span><span>${num(b.totalPrice)}</span></div>` : '') +
+      footer(b);
+  }
+
+  function paper(caption, html) {
+    const mono = $('mono').checked ? ' mono' : '';
+    return `<div class="col"><div class="cap">${caption}</div><div class="receipt${mono}">${html}</div></div>`;
+  }
+  function msgbox(title, text) { return `<div class="msgbox"><b>${esc(title)}</b>${esc(text || '')}</div>`; }
+
+  function render() {
+    if (!lastOuter) return;
+    const b = lastBill;
+    if (!b) {
+      papers.innerHTML = msgbox(`ไม่มีข้อมูลบิล (code ${lastOuter.code ?? '-'})`, lastOuter.message);
+      return;
     }
-    const url = useDirect
-      ? `${DIRECT_API}?table_no=${encodeURIComponent(tableNo)}`
-      : `api/bill?table_no=${encodeURIComponent(tableNo)}`;
+    const parts = [];
+    if (view !== 'menu') { const h = renderDetail(b); parts.push(h ? paper('แบบบิล (orderAsBillDetail)', h) : msgbox('แบบบิล', 'ไม่มี orderAsBillDetail')); }
+    if (view !== 'detail') { const h = renderMenu(b); parts.push(h ? paper('แบบรายการเมนู (orderMenu + orderPriceSummary)', h) : msgbox('แบบรายการเมนู', 'ไม่มี orderMenu')); }
+    papers.innerHTML = parts.join('');
+  }
+
+  function show(text, source) {
+    const { outer, bill } = parseResponse(text);
+    lastOuter = outer; lastBill = bill;
+    const pretty = Object.assign({}, outer); if (bill && outer !== bill) pretty.data = bill;
+    $('raw').textContent = JSON.stringify(pretty, null, 2); $('rawBox').hidden = false;
+    render();
+    const ok = bill ? '' : ` · ${outer.message || ''}`;
+    setStatus(`${source} · ${new Date().toLocaleTimeString('th-TH')}${ok}`, !bill);
+  }
+
+  // ---------- fetch ----------
+  async function fetchText(target) {
+    // เปิดผ่านโปรแกรม (BillPreview.exe / server.js) จะเรียกผ่าน proxy เพื่อเลี่ยงปัญหา CORS
+    const viaProxy = location.protocol !== 'file:';
+    const url = viaProxy ? `api/fetch?url=${encodeURIComponent(target)}` : target;
     const r = await fetch(url, { cache: 'no-store' });
     const text = await r.text();
-    if (!r.ok && !text) throw new Error(`HTTP ${r.status}`);
+    if (!r.ok) {
+      try { const j = JSON.parse(text); if (j.message) throw new Error(j.message); } catch (e) { if (e.message && !(e instanceof SyntaxError)) throw e; }
+      throw new Error(`HTTP ${r.status}`);
+    }
     return text;
   }
 
   async function load() {
-    const tableNo = tableInput.value.trim();
-    if (!tableNo || loading) return;
-    loading = true; $('go').disabled = true;
-    setStatus('กำลังโหลด…');
+    const target = urlIn.value.trim();
+    if (!target || loading) return;
+    if (!/^https?:\/\//i.test(target)) { setStatus('URL ต้องขึ้นต้นด้วย http:// หรือ https://', true); return; }
+    loading = true; $('go').disabled = true; setStatus('กำลังเรียก API…');
     try {
-      const text = await fetchBill(tableNo);
-      $('raw').textContent = text; $('rawBox').hidden = false;
-      const outer = JSON.parse(text);
-      if (String(outer.code) !== '0') throw new Error(outer.message || `code ${outer.code}`);
-      // ฟิลด์ data เป็น JSON string ต้อง parse อีกรอบ
-      const bill = typeof outer.data === 'string' ? JSON.parse(outer.data) : outer.data;
-      if (!bill) throw new Error('ไม่พบข้อมูลบิลของโต๊ะนี้');
-      render(bill);
-      setStatus('');
-      const u = new URL(location.href); u.searchParams.set('table', tableNo);
-      history.replaceState(null, '', u);
+      const text = await fetchText(target);
+      remember(target);
+      show(text, 'เรียก API แล้ว');
     } catch (err) {
-      const hint = err instanceof TypeError ? ' (เชื่อมต่อ API ไม่ได้ ลองเปิดผ่าน server.js)' : '';
-      setStatus(`โหลดบิลไม่สำเร็จ: ${err.message}${hint}`, true);
-    } finally {
-      loading = false; $('go').disabled = false;
-    }
+      const hint = err instanceof TypeError ? ' (เชื่อมต่อไม่ได้ ให้เปิดผ่าน BillPreview.exe)' : '';
+      setStatus(`เรียก API ไม่สำเร็จ: ${err.message}${hint}`, true);
+    } finally { loading = false; $('go').disabled = false; }
   }
 
-  form.addEventListener('submit', (e) => { e.preventDefault(); load(); });
+  // ---------- UI ----------
+  $('form').addEventListener('submit', (e) => { e.preventDefault(); load(); });
   $('print').addEventListener('click', () => window.print());
-  $('auto').addEventListener('change', (e) => {
-    clearInterval(timer);
-    if (e.target.checked) timer = setInterval(load, 15000);
+  $('pasteBtn').addEventListener('click', () => { $('pasteBox').hidden = !$('pasteBox').hidden; if (!$('pasteBox').hidden) $('pasteText').focus(); });
+  $('pasteGo').addEventListener('click', () => {
+    try { show($('pasteText').value.trim(), 'จาก JSON ที่วาง'); } catch (err) { setStatus(err.message, true); }
   });
-  $('demo').addEventListener('change', () => { if (tableInput.value.trim()) load(); });
+  $('demo').addEventListener('click', async (e) => {
+    e.preventDefault();
+    try { show(await (await fetch('sample-103.json', { cache: 'no-store' })).text(), 'ข้อมูลตัวอย่าง'); } catch (err) { setStatus(err.message, true); }
+  });
+  $('auto').addEventListener('change', (e) => { clearInterval(timer); if (e.target.checked) timer = setInterval(load, 15000); });
+  $('view').addEventListener('click', (e) => {
+    const v = e.target.dataset && e.target.dataset.v; if (!v) return;
+    view = v; localStorage.setItem(LS.view, v); markView(); render();
+  });
+  function markView() { $('view').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === view)); }
+  function applyPaper() { document.documentElement.style.setProperty('--paper', $('paper').value); }
+  $('paper').addEventListener('change', () => { localStorage.setItem(LS.paper, $('paper').value); applyPaper(); });
+  $('mono').addEventListener('change', () => { localStorage.setItem(LS.mono, $('mono').checked ? '1' : ''); render(); });
 
-  if (params.get('demo') === '1') $('demo').checked = true;
-  const initial = params.get('table') || params.get('table_no');
-  if (initial) { tableInput.value = initial; load(); } else tableInput.focus();
+  // ---------- init ----------
+  const params = new URLSearchParams(location.search);
+  $('paper').value = localStorage.getItem(LS.paper) || '80mm'; applyPaper();
+  $('mono').checked = !!localStorage.getItem(LS.mono);
+  markView(); renderHistory();
+  urlIn.value = params.get('url') || localStorage.getItem(LS.url) || DEFAULT_URL;
+  if (params.get('table')) { try { const u = new URL(urlIn.value); u.searchParams.set('table_no', params.get('table')); urlIn.value = u.toString(); } catch {} }
+  syncTableFromUrl();
+  if (params.get('demo') === '1') $('demo').click();
+  else if (params.get('url') || params.get('table')) load();
 })();
 </script>
 </body>
