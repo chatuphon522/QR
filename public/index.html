@@ -56,6 +56,27 @@
   .msgbox b { display:block; color:var(--ink); font-size:16px; margin-bottom:4px; }
   details { max-width:820px; margin:28px auto 0; font-size:13px; }
   details pre { background:#fff; border:1px solid var(--line); padding:10px; overflow:auto; max-height:360px; white-space:pre-wrap; word-break:break-all; }
+  .src { font-weight:700; }
+  .src.web { color:#1d4ed8; }
+  @media (max-width: 640px) {
+    header { padding:10px; position:static; }
+    h1 { font-size:16px; width:100%; }
+    #url { min-width:0; width:100%; flex-basis:100%; }
+    .row > button { flex:1; }
+    .opts { gap:8px 12px; }
+    main { padding:12px 8px 30px; }
+    .papers { gap:20px; }
+    .col { width:100%; }
+    .receipt, .msgbox { width:100%; max-width:var(--paper); font-size:14px; }
+  }
+  body.embed header, body.embed details, body.embed .col .cap { display:none; }
+  body.embed { background:#fff; }
+  body.embed main { padding:0; }
+  body.embed .status:empty { display:none; }
+  body.embed .papers { gap:0; }
+  body.embed .col { width:100%; }
+  body.embed .receipt, body.embed .msgbox { width:100%; max-width:none; box-shadow:none; padding:12px 14px 20px; font-size:15px; }
+  body.embed .receipt::after { display:none; }
   @media print {
     header, .status, details, .col .cap { display:none !important; }
     body { background:#fff; }
@@ -191,15 +212,34 @@
       <div class="center sub">พิมพ์ตัวอย่าง ${new Date().toLocaleString('th-TH')}</div>`;
   }
 
+  // ที่มาของออเดอร์: isOrderFromAPI 0 = POS, 1 = WEB
+  const srcName = (it) => (Number(it && it.isOrderFromAPI) === 1 ? 'WEB' : 'POS');
+  const srcTag = (src) => `<span class="src ${src === 'WEB' ? 'web' : ''}">${src}</span> `;
+
+  // orderAsBillDetail ไม่มี isOrderFromAPI จึงจับคู่ชื่อบรรทัดกับ orderMenu (ชื่อเดียวกันใช้ตามลำดับ)
+  function sourceMatcher(b) {
+    const pool = {};
+    (b.orderMenu || []).forEach((it) => {
+      const k = String(it.menuName || '').trim();
+      (pool[k] = pool[k] || []).push(srcName(it));
+    });
+    return (name) => {
+      const list = pool[String(name || '').trim()];
+      return list && list.length ? list.shift() : '';
+    };
+  }
+
   // แบบที่ 1: orderAsBillDetail (บรรทัด ซ้าย/กลาง/ขวา ที่ระบบจัดมาให้)
   function renderDetail(b) {
     const lines = b.orderAsBillDetail || [];
     if (!lines.length) return null;
+    const matchSrc = sourceMatcher(b);
     const rows = lines.map((r) => {
       const l = r.leftText || '', c = r.centerText || '', rt = r.rightText || '';
       if (!l && !c && !rt) return '<tr class="blank"><td colspan="3"></td></tr>';
       const bold = /^(total|grand)/i.test(l.trim());
-      return `<tr class="${bold ? 'bold' : ''}"><td>${esc(l)}</td><td class="c">${esc(c)}</td><td class="r">${esc(rt)}</td></tr>`;
+      const src = c ? matchSrc(l) : '';
+      return `<tr class="${bold ? 'bold' : ''}"><td>${src ? srcTag(src) : ''}${esc(l)}</td><td class="c">${esc(c)}</td><td class="r">${esc(rt)}</td></tr>`;
     }).join('');
     return header(b) + `<table>${rows}</table>` + footer(b);
   }
@@ -230,7 +270,7 @@
       const tags = (it.isForTakeAway ? '<span class="tag">กลับบ้าน</span>' : '') + (it.isCancelOrder ? '<span class="tag">ยกเลิก</span>' : '');
       const total = Number(it.amount || 0) * Number(it.price || 0);
       return `<tr class="${it.isCancelOrder ? 'cancel' : ''}">
-        <td>${esc(it.menuName)}${tags}${childLines(it)}</td>
+        <td>${srcTag(srcName(it))}${esc(it.menuName)}${tags}${childLines(it)}</td>
         <td class="c">${qty(it.amount)}</td>
         <td class="r">${num(total)}</td></tr>`;
     }).join('');
@@ -273,7 +313,8 @@
     $('raw').textContent = JSON.stringify(pretty, null, 2); $('rawBox').hidden = false;
     render();
     const ok = bill ? '' : ` · ${outer.message || ''}`;
-    setStatus(`${source} · ${new Date().toLocaleTimeString('th-TH')}${ok}`, !bill);
+    if (document.body.classList.contains('embed') && bill) setStatus('');
+    else setStatus(`${source} · ${new Date().toLocaleTimeString('th-TH')}${ok}`, !bill);
   }
 
   // ---------- fetch ----------
@@ -326,14 +367,26 @@
   $('paper').addEventListener('change', () => { localStorage.setItem(LS.paper, $('paper').value); applyPaper(); });
   $('mono').addEventListener('change', () => { localStorage.setItem(LS.mono, $('mono').checked ? '1' : ''); render(); });
 
+  // ---------- สำหรับแอพมือถือ (WebView) ----------
+  // แอพส่ง JSON ที่ได้จาก API เข้ามาเองได้: window.showBill(jsonString หรือ object)
+  window.showBill = function (data) {
+    try { show(typeof data === 'string' ? data : JSON.stringify(data), 'จากแอพ'); return true; }
+    catch (err) { setStatus(err.message, true); return false; }
+  };
+  window.loadBillUrl = function (u) { urlIn.value = u; syncTableFromUrl(); return load(); };
+
   // ---------- init ----------
   const params = new URLSearchParams(location.search);
+  if (params.get('embed') === '1') document.body.classList.add('embed');
+  if (params.get('view')) { view = params.get('view'); }
   $('paper').value = localStorage.getItem(LS.paper) || '80mm'; applyPaper();
   $('mono').checked = !!localStorage.getItem(LS.mono);
   markView(); renderHistory();
   urlIn.value = params.get('url') || localStorage.getItem(LS.url) || DEFAULT_URL;
   if (params.get('table')) { try { const u = new URL(urlIn.value); u.searchParams.set('table_no', params.get('table')); urlIn.value = u.toString(); } catch {} }
   syncTableFromUrl();
+  const every = Number(params.get('refresh'));
+  if (every >= 5) { $('auto').checked = true; timer = setInterval(load, every * 1000); }
   if (params.get('demo') === '1') $('demo').click();
   else if (params.get('url') || params.get('table')) load();
 })();

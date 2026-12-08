@@ -14,6 +14,8 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -66,6 +68,11 @@ func fetchHandler(client *http.Client) http.HandlerFunc {
 			writeJSON(w, 400, `{"code":"-1","message":"URL ต้องขึ้นต้นด้วย http:// หรือ https://"}`)
 			return
 		}
+		// เปิดให้มือถือในวงเดียวกันใช้ได้ จึงจำกัดให้เรียกได้เฉพาะ API get_billSummary
+		if !strings.Contains(strings.ToLower(target.Path), "get_billsummary") {
+			writeJSON(w, 400, `{"code":"-1","message":"รองรับเฉพาะ URL ของ get_billSummary"}`)
+			return
+		}
 		resp, err := client.Get(target.String())
 		if err != nil {
 			writeJSON(w, 502, fmt.Sprintf(`{"code":"-1","message":%q}`, "เรียก API ไม่สำเร็จ: "+err.Error()))
@@ -79,6 +86,17 @@ func fetchHandler(client *http.Client) http.HandlerFunc {
 		}
 		writeJSON(w, status, string(body))
 	}
+}
+
+func lanIPs() []string {
+	var out []string
+	addrs, _ := net.InterfaceAddrs()
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && !n.IP.IsLoopback() && n.IP.To4() != nil && !n.IP.IsLinkLocalUnicast() {
+			out = append(out, n.IP.String())
+		}
+	}
+	return out
 }
 
 func openBrowser(u string) {
@@ -106,17 +124,27 @@ func main() {
 	if port == "" {
 		port = "3000"
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:"+port)
+	host := "0.0.0.0" // ให้มือถือใน Wi-Fi เดียวกันเปิดได้ (ตั้ง LOCAL_ONLY=1 เพื่อเปิดเฉพาะเครื่องนี้)
+	if os.Getenv("LOCAL_ONLY") != "" {
+		host = "127.0.0.1"
+	}
+	ln, err := net.Listen("tcp", host+":"+port)
 	if err != nil { // พอร์ตไม่ว่าง ให้ระบบเลือกพอร์ตให้
-		ln, err = net.Listen("tcp", "127.0.0.1:0")
+		ln, err = net.Listen("tcp", host+":0")
 		if err != nil {
 			fmt.Println("เปิดโปรแกรมไม่ได้:", err)
 			time.Sleep(10 * time.Second)
 			os.Exit(1)
 		}
 	}
-	addr := "http://" + ln.Addr().String() + "/"
+	p := strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
+	addr := "http://localhost:" + p + "/"
 	fmt.Println("ดูตัวอย่างบิล กำลังทำงานที่", addr)
+	if host != "127.0.0.1" {
+		for _, ip := range lanIPs() {
+			fmt.Printf("เปิดจากมือถือ (Wi-Fi เดียวกัน): http://%s:%s/?embed=1&table=103\n", ip, p)
+		}
+	}
 	fmt.Println("ปิดหน้าต่างนี้เมื่อต้องการปิดโปรแกรม")
 	if os.Getenv("NO_BROWSER") == "" {
 		openBrowser(addr)

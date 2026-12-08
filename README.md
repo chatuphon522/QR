@@ -45,3 +45,20 @@ API ของร้านเป็น `http://` บน IP ตรง ๆ ถ้�
 จะใช้ได้ก็ต่อเมื่อ API ส่ง header CORS กลับมาเท่านั้น
 
 หมายเหตุ: ฟิลด์ `data` ใน response เป็น JSON string จึงต้อง `JSON.parse` อีกรอบ (หน้าเว็บจัดการให้แล้ว)
+
+## POS / WEB
+
+แต่ละรายการจะขึ้นต้นด้วยที่มาของออเดอร์ ตาม `isOrderFromAPI`: `0` = **POS**, `1` = **WEB**
+(แบบบิล `orderAsBillDetail` ไม่มีฟิลด์นี้ จึงจับคู่จากชื่อเมนูใน `orderMenu`)
+
+## ใช้บนมือถือ / WebView
+
+- หน้าเว็บปรับตามจอมือถืออัตโนมัติ
+- `?embed=1` แสดงเฉพาะบิล ไม่มีแถบเครื่องมือ เหมาะกับ WebView
+  เช่น `http://<IP เครื่อง PC>:3000/?embed=1&view=detail&table=103&refresh=15`
+  - `view` = `both` | `detail` (แบบบิล) | `menu` (แบบรายการเมนู)
+  - `url` = URL เต็มของ API, `table` = เปลี่ยน table_no, `refresh` = รีเฟรชทุกกี่วินาที
+- BillPreview.exe เปิดให้มือถือใน Wi-Fi เดียวกันเข้าได้ (หน้าต่างสีดำจะบอก IP) ตั้ง `LOCAL_ONLY=1` ถ้าไม่ต้องการ
+  proxy จะเรียกได้เฉพาะ URL ที่เป็น `get_billSummary`
+- ถ้าแอพเรียก API เอง ส่ง JSON เข้าหน้าเว็บได้ด้วย `window.showBill(json)`
+  (เช่น Android: `webView.evaluateJavascript("showBill(" + json + ")", null)`)
