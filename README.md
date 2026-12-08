@@ -4,7 +4,14 @@
 `GET http://203.154.63.211/webapi76/pRoMiSeWebOrderingAPI.svc/get_billSummary?table_no=<เลขโต๊ะ>`
 แล้วแสดงเป็นหน้าตาเหมือนใบเสร็จ (รายการจาก `orderAsBillDetail`, ข้อมูลโต๊ะ, จำนวนลูกค้า, เวลาบุฟเฟต์, ยอดสุทธิ)
 
-## วิธีใช้
+## วิธีใช้แบบง่าย (Windows ไม่ต้องติดตั้งอะไร)
+
+ดับเบิลคลิก `BillPreview.exe` เบราว์เซอร์จะเปิดหน้าบิลให้เอง ปิดหน้าต่างสีดำเมื่อเลิกใช้
+(ถ้า Windows ขึ้นเตือน SmartScreen ให้กด More info → Run anyway)
+
+สร้างไฟล์ exe ใหม่จากโค้ด: `GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o BillPreview.exe .`
+
+## วิธีใช้แบบ Node.js
 
 ต้องมี Node.js 18 ขึ้นไป (ไม่ต้อง `npm install`)
 
