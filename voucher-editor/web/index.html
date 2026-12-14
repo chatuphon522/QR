@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voucher Editor</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand">Voucher Editor</div>
+  <div id="connBadge" class="badge off">ยังไม่เชื่อมต่อ</div>
+  <button id="connToggle" class="ghost">ตั้งค่าการเชื่อมต่อ</button>
+</header>
+
+<section id="connPanel" class="panel">
+  <h2>เชื่อมต่อฐานข้อมูล</h2>
+  <div class="grid2">
+    <label>Server <input id="cServer" placeholder="เช่น localhost หรือ SERVER\INSTANCE หรือ 10.0.0.5,1433"></label>
+    <label>Database <input id="cDb" placeholder="eVoucherDB_V2"></label>
+    <label>วิธี login
+      <select id="cAuth"><option value="windows">Windows authentication (แบบ SSMS)</option><option value="sql">SQL login</option></select>
+    </label>
+    <span></span>
+    <label class="sqlOnly">User <input id="cUser" autocomplete="off"></label>
+    <label class="sqlOnly">Password <input id="cPass" type="password" autocomplete="off"></label>
+  </div>
+  <div class="row"><button id="cGo">เชื่อมต่อ</button><span id="cMsg" class="msg"></span></div>
+  <p class="hint">รหัสผ่านไม่ถูกบันทึกลงไฟล์ ไฟล์ log สำหรับ undo อยู่ที่ <code id="logDir"></code></p>
+</section>
+
+<nav class="tabs">
+  <button data-tab="voucher" class="active">แก้ไข Voucher</button>
+  <button data-tab="promo">แก้ไขแคมเปญ</button>
+  <button data-tab="history">ประวัติ / Undo</button>
+</nav>
+
+<!-- ============ แก้ไข Voucher ============ -->
+<main id="tab-voucher" class="tab">
+  <section class="panel">
+    <h2>1. เลือก voucher ที่จะแก้</h2>
+    <div class="seg">
+      <label><input type="radio" name="mode" value="codes" checked> ระบุรหัส (ทีละรหัส หรือวางหลายรหัส)</label>
+      <label><input type="radio" name="mode" value="group"> ทั้งแคมเปญ / Voucher Group</label>
+    </div>
+    <div id="modeCodes">
+      <textarea id="codes" rows="3" placeholder="VoucherCode บรรทัดละ 1 รหัส (คั่นด้วยเว้นวรรคหรือ , ก็ได้)"></textarea>
+    </div>
+    <div id="modeGroup" hidden>
+      <label>แคมเปญ (PromotionCode) <select id="vPromo"></select></label>
+      <div id="groupBox"></div>
+      <div class="filters">
+        <div><b>สถานะปัจจุบัน</b> <span id="statusChecks"></span></div>
+        <div>
+          <label>Sold <select id="fSold"><option value="">ทั้งหมด</option><option value="1">1</option><option value="0">0</option></select></label>
+          <label>Redeemed <select id="fRedeemed"><option value="">ทั้งหมด</option><option value="0" selected>0 (ยังไม่ใช้)</option><option value="1">1</option></select></label>
+          <label>Expired <select id="fExpired"><option value="">ทั้งหมด</option><option value="1">1</option><option value="0">0</option></select></label>
+          <label><input type="checkbox" id="fDeleted"> รวมใบที่ IsDelete=1</label>
+        </div>
+      </div>
+    </div>
+    <div class="row"><button id="vLookup" class="secondary">ดูข้อมูลปัจจุบัน</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. ค่าที่จะตั้งใหม่ <span class="hint">(ติ๊กเฉพาะคอลัมน์ที่ต้องการแก้)</span></h2>
+    <div class="presets">
+      <button data-preset="sellable">ขายแล้ว พร้อม redeem</button>
+      <button data-preset="unexpire">ย้อนหมดอายุ (สถานะตาม Sold)</button>
+      <button data-preset="available">กลับเป็นว่าง (Available)</button>
+      <button data-preset="expire">ตั้งเป็นหมดอายุ</button>
+      <button data-preset="void">Void</button>
+      <button data-preset="clear" class="ghost">ล้าง</button>
+    </div>
+    <div id="vFields" class="fields"></div>
+    <div class="row"><button id="vPreview">Preview การเปลี่ยนแปลง</button></div>
+  </section>
+
+  <section class="panel" id="vResult" hidden></section>
+</main>
+
+<!-- ============ แก้ไขแคมเปญ ============ -->
+<main id="tab-promo" class="tab" hidden>
+  <section class="panel">
+    <h2>เลือกแคมเปญ</h2>
+    <label>แคมเปญ <select id="pPromo"></select></label>
+    <div id="pInfo" class="hint"></div>
+    <div id="pCounts"></div>
+  </section>
+  <section class="panel">
+    <h2>ค่าที่จะตั้งใหม่ <span class="hint">(ติ๊กเฉพาะคอลัมน์ที่ต้องการแก้)</span></h2>
+    <p class="hint">ถ้าแคมเปญขึ้น "Campaign expired" ใน BO หลังเลยวัน RedeemFinish: ให้ขยาย RedeemFinish, ตั้ง RunExpireReport = 0
+      แล้วไปที่แท็บ "แก้ไข Voucher" ใช้ปุ่ม "ย้อนหมดอายุ" กับใบที่ StatusID=5 และตั้ง ExpireDateTime ใหม่</p>
+    <div id="pFields" class="fields"></div>
+    <div class="row"><button id="pPreview">Preview การเปลี่ยนแปลง</button></div>
+  </section>
+  <section class="panel" id="pResult" hidden></section>
+</main>
+
+<!-- ============ ประวัติ ============ -->
+<main id="tab-history" class="tab" hidden>
+  <section class="panel">
+    <h2>ประวัติการแก้ไข <button id="hReload" class="ghost small">โหลดใหม่</button></h2>
+    <p class="hint">ทุกการแก้ไขเก็บค่าเก่า/ใหม่ทุกแถวไว้ในไฟล์ log บนเครื่องนี้ กด Undo เพื่อย้อนค่าเก่า
+      (ระบบจะย้อนเฉพาะแถวที่ค่ายังเป็นค่าที่เราแก้ไว้ ถ้ามีคนหรือระบบแก้ต่อไปแล้วจะถามก่อน)</p>
+    <div id="hList"></div>
+  </section>
+  <section class="panel" id="hDetail" hidden></section>
+</main>
+
+<div id="modal" class="modal" hidden>
+  <div class="box">
+    <h3 id="mTitle"></h3>
+    <div id="mBody"></div>
+    <div class="row right"><button id="mCancel" class="ghost">ยกเลิก</button><button id="mOk" class="danger">ยืนยัน</button></div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
